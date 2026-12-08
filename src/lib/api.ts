@@ -134,18 +134,23 @@ export async function downloadAcknowledgement(requestId: string, fileName: strin
 }
 
 // Client: create a new service request
-export async function createRequest(title: string, actName: string, notes: string) {
+// Client: get the list of acts and services for the checkbox form
+export async function getServices() {
+  const res = await fetch(`${API_BASE}/service-requests/services`, {
+    headers: authHeaders(),
+  });
+  if (!res.ok) throw new Error((await res.json()).error || "Failed to load services");
+  return res.json();
+}
+
+// Client: create one request per selected service
+export async function createRequest(serviceIds: string[], notes: string) {
   const res = await fetch(`${API_BASE}/service-requests`, {
     method: "POST",
     headers: authHeaders(),
-    body: JSON.stringify({ title, actName, notes }),
+    body: JSON.stringify({ serviceIds, notes }),
   });
-
-  if (!res.ok) {
-    const error = await res.json();
-    throw new Error(error.error || "Failed to create request");
-  }
-
+  if (!res.ok) throw new Error((await res.json()).error || "Failed to create request");
   return res.json();
 }
 
