@@ -1,127 +1,140 @@
 import { useState, useEffect } from "react";
-import { getServiceRequests, downloadDocument, updateStatus, uploadAcknowledgement, logout } from "../lib/api";
+import { getServiceRequests, getMyClients, getEmployees, logout } from "../lib/api";
+import RequestCard from "../components/requestCard";
 import { Link } from "react-router-dom";
+
 export default function Dashboard() {
   const [requests, setRequests] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-async function loadRequests() {
-  try {
-    const data = await getServiceRequests();
-    setRequests(data);
-  } catch (err) {
-    setError(err instanceof Error ? err.message : "Failed to load");
-  } finally {
-    setLoading(false);
+  const [clients, setClients] = useState<any[]>([]);
+  const [employees, setEmployees] = useState<any[]>([]);
+  const [openClientId, setOpenClientId] = useState<string | null>(null);
+  const user = JSON.parse(localStorage.getItem("user") || "{}");
+  const isAdmin = user.role === "ADMIN";
+  async function loadData() {
+    try {
+      if (isAdmin) {
+        setEmployees(await getEmployees());
+      } else {
+        const [reqs, myClients] = await Promise.all([getServiceRequests(), getMyClients()]);
+        setRequests(reqs);
+        setClients(myClients);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load");
+    } finally {
+      setLoading(false);
+    }
   }
-}
 
 useEffect(() => {
-  loadRequests();
+  loadData();
 }, []);
 
-async function handleStatusChange(requestId: string, newStatus: string) {
-  // Update the UI immediately
-  setRequests((prev) =>
-    prev.map((r) => (r.id === requestId ? { ...r, status: newStatus } : r))
-  );
-  try {
-    await updateStatus(requestId, newStatus);
-  } catch (err) {
-    alert("Failed to update");
-    await loadRequests(); // revert by re-fetching if it failed
-  }
-}
-
-async function handleAckUpload(requestId: string, file: File) {
-  try {
-    await uploadAcknowledgement(requestId, file);
-    await loadRequests(); // refresh to show COMPLETED status
-    alert("Acknowledgement uploaded");
-  } catch (err) {
-    alert(err instanceof Error ? err.message : "Upload failed");
-  }
-}
   return (
     <div className="min-h-screen bg-[#FAF9F6] p-12">
-     <div className="flex justify-between items-start mb-8">
-  <div>
-    <h1 className="text-3xl font-bold text-[#1A1A1A] mb-2">Staff Dashboard</h1>
-    <p className="text-neutral-600">All service requests</p>
-  </div>
-  
-  <button
-    onClick={logout}
-    className="text-sm font-semibold px-4 py-2 rounded-lg border border-neutral-300 text-neutral-700 hover:border-[#B8932E] hover:text-[#B8932E] transition-colors"
-  >
-    Log Out
-  </button>
-  <Link to="/employees" className="text-sm font-semibold px-4 py-2 rounded-lg border border-neutral-300 text-neutral-700 hover:border-[#B8932E] hover:text-[#B8932E] transition-colors">
-  Manage Employees
-</Link>
-</div>
+          <div className="flex justify-between items-start mb-8">
+        <div>
+          <h1 className="text-3xl font-bold text-[#1A1A1A] mb-2">
+            {isAdmin ? "Admin Dashboard" : "My Work"}
+          </h1>
+          <p className="text-neutral-600">
+            {isAdmin ? "Your team and their clients" : "Requests from your assigned clients"}
+          </p>
+        </div>
+        <div className="flex gap-3">
+          {isAdmin && (
+            <Link to="/employees" className="text-sm font-semibold px-4 py-2 rounded-lg border border-neutral-300 text-neutral-700 hover:border-[#B8932E] hover:text-[#B8932E] transition-colors">
+              Manage Employees
+            </Link>
+          )}
+          <button onClick={logout} className="text-sm font-semibold px-4 py-2 rounded-lg border border-neutral-300 text-neutral-700 hover:border-[#B8932E] hover:text-[#B8932E] transition-colors">
+            Log Out
+          </button>
+        </div>
+      </div>
 
       {loading && <p className="text-neutral-500">Loading requests...</p>}
       {error && <p className="text-red-600">{error}</p>}
 
-      {!loading && !error && (
-        <div className="space-y-3">
-          {requests.length === 0 ? (
-            <p className="text-neutral-500">No requests yet.</p>
+              {/* Employee: one card per client, click to expand */}
+      {!loading && !error && !isAdmin && (
+        <div className="space-y-4">
+          {clients.length === 0 ? (
+            <p className="text-neutral-500">You have no clients assigned yet.</p>
           ) : (
-            requests.map((req) => (
-              <div key={req.id} className="bg-white rounded-xl border border-neutral-200 p-5">
-                <div className="flex justify-between items-start">
-                  <div>
-                    <h3 className="font-bold text-[#1A1A1A]">{req.title}</h3>
-                    <p className="text-sm text-neutral-500 mt-1">
-                      {req.client?.name} · {req.actName || "General request"}
-                    </p>
-                  </div>
-                  <select
-  value={req.status}
-  onChange={(e) => handleStatusChange(req.id, e.target.value)}
-  className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-neutral-300 bg-white text-neutral-700 cursor-pointer"
->
-  <option value="PENDING">PENDING</option>
-  <option value="DOCUMENTS_RECEIVED">DOCUMENTS_RECEIVED</option>
-  <option value="IN_PROGRESS">IN_PROGRESS</option>
-  <option value="COMPLETED">COMPLETED</option>
-</select>
+            clients.map((client) => {
+              const clientRequests = requests.filter((r) => r.clientId === client.userId);
+              const openCount = clientRequests.filter((r) => r.status !== "COMPLETED").length;
+              const isOpen = openClientId === client.id;
+
+              return (
+                <div key={client.id} className="bg-white rounded-xl border border-neutral-200">
+                  <button
+                    onClick={() => setOpenClientId(isOpen ? null : client.id)}
+                    className="w-full flex justify-between items-center p-5 text-left"
+                  >
+                    <div>
+                      <h3 className="font-bold text-[#1A1A1A]">{client.companyName || client.user?.name}</h3>
+                      <p className="text-sm text-neutral-500 mt-1">{client.user?.email}</p>
+                    </div>
+                    <div className="flex items-center gap-4">
+                      <span className="text-xs text-neutral-500">
+                        {clientRequests.length} requests · {openCount} open
+                      </span>
+                      <span className="text-neutral-400">{isOpen ? "▲" : "▼"}</span>
+                    </div>
+                  </button>
+
+                  {isOpen && (
+                    <div className="px-5 pb-5 pt-4 space-y-3 border-t border-neutral-100">
+                      {clientRequests.length === 0 ? (
+                        <p className="text-sm text-neutral-500">No requests from this client yet.</p>
+                      ) : (
+                        clientRequests.map((req) => (
+                          <RequestCard key={req.id} req={req} onChange={loadData} showClient={false} />
+                        ))
+                      )}
+                    </div>
+                  )}
                 </div>
-                {req.notes && <p className="text-sm text-neutral-600 mt-3">{req.notes}</p>}
-                {req.documents && req.documents.length > 0 && (
-  <div className="mt-3 flex flex-wrap gap-2">
-    {req.documents.map((doc: any) => (
-      <button
-        key={doc.id}
-        onClick={() => downloadDocument(doc.id, doc.fileName)}
-        className="text-xs font-medium px-3 py-1.5 rounded-lg border border-neutral-300 text-neutral-700 hover:border-[#B8932E] hover:text-[#B8932E] transition-colors"
-      >
-        ↓ {doc.fileName}
-      </button>
-    ))}
-  </div>
-  
-)}
-<div className="mt-3 pt-3 border-t border-neutral-100">
-                  <label className="text-xs font-medium text-neutral-600">
-                    Upload acknowledgement:
-                    <input
-                      type="file"
-                      accept=".pdf,.jpg,.jpeg,.png"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) handleAckUpload(req.id, file);
-                      }}
-                      className="block mt-1 text-xs text-neutral-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-[#B8932E] file:text-white file:font-medium file:cursor-pointer hover:file:bg-[#C9A94A]"
-                    />
-                  </label>
-                </div>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
+      )}
+
+           {/* Admin: one card per employee */}
+      {!loading && !error && isAdmin && (
+        employees.length === 0 ? (
+          <p className="text-neutral-500">No employees yet.</p>
+        ) : (
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {employees.map((emp) => (
+              <Link
+                key={emp.id}
+                to={`/admin/employees/${emp.id}`}
+                className="block bg-white rounded-xl border border-neutral-200 p-5 hover:border-[#B8932E] transition-colors"
+              >
+                <div className="flex justify-between items-start">
+                  <h3 className="font-bold text-[#1A1A1A]">{emp.user?.name}</h3>
+                  <span
+                    className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${
+                      emp.status === "ACTIVE" ? "bg-green-50 text-green-700" : "bg-neutral-100 text-neutral-500"
+                    }`}
+                  >
+                    {emp.status === "ACTIVE" ? "Active" : "Inactive"}
+                  </span>
+                </div>
+                <p className="text-sm text-neutral-500 mt-1">{emp.designation || "—"}</p>
+                <p className="text-xs text-neutral-500 mt-4">
+                  {emp._count?.assignments ?? 0} clients · {emp._count?.handledRequests ?? 0} completed
+                </p>
+              </Link>
+            ))}
+          </div>
+        )
       )}
     </div>
   );

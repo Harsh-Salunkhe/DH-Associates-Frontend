@@ -37,6 +37,12 @@ export async function getServiceRequests() {
 
   return res.json();
 }
+// Employee: get my assigned clients
+export async function getMyClients() {
+  const res = await fetch(`${API_BASE}/my/clients`, { headers: authHeaders() });
+  if (!res.ok) throw new Error((await res.json()).error || "Failed to load clients");
+  return res.json();
+}
 
 // Download a document (returns a blob we can save)
 export async function downloadDocument(docId: string, fileName: string) {
@@ -220,5 +226,40 @@ export async function reactivateEmployee(id: string) {
     headers: authHeaders(),
   });
   if (!res.ok) throw new Error((await res.json()).error || "Failed to reactivate");
+  return res.json();
+}
+
+// Admin: one employee with his clients and completed work
+export async function getEmployee(id: string) {
+  const res = await fetch(`${API_BASE}/employees/${id}`, { headers: authHeaders() });
+  if (!res.ok) throw new Error((await res.json()).error || "Failed to load employee");
+  return res.json();
+}
+
+// Admin: all clients
+export async function getClients() {
+  const res = await fetch(`${API_BASE}/clients`, { headers: authHeaders() });
+  if (!res.ok) throw new Error((await res.json()).error || "Failed to load clients");
+  return res.json();
+}
+
+// Admin: assign an employee to a client
+export async function assignEmployee(clientId: string, employeeId: string) {
+  const res = await fetch(`${API_BASE}/clients/${clientId}/assignments`, {
+    method: "POST",
+    headers: authHeaders(),
+    body: JSON.stringify({ employeeId }),
+  });
+  if (!res.ok) throw new Error((await res.json()).error || "Failed to assign");
+  return res.json();
+}
+
+// Admin: remove an employee from a client
+export async function unassignEmployee(clientId: string, employeeId: string) {
+  const res = await fetch(`${API_BASE}/clients/${clientId}/assignments/${employeeId}`, {
+    method: "DELETE",
+    headers: authHeaders(),
+  });
+  if (!res.ok) throw new Error((await res.json()).error || "Failed to remove");
   return res.json();
 }

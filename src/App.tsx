@@ -10,6 +10,7 @@ import Portal from "./pages/portal";
 import ProtectedRoute from "./components/protectedroute";
 import PFCalculator from "./pages/public/PFCalculator";
 import Employees from "./pages/employee";
+import AdminEmployee from "./pages/adminEmployee";
 function App() {
   return (
     <BrowserRouter>
@@ -47,6 +48,14 @@ function App() {
           element={
             <ProtectedRoute allowedRoles={["CLIENT"]}>
               <Portal />
+            </ProtectedRoute>
+          }
+        />
+                <Route
+          path="/admin/employees/:id"
+          element={
+            <ProtectedRoute allowedRoles={["ADMIN"]}>
+              <AdminEmployee />
             </ProtectedRoute>
           }
         />
