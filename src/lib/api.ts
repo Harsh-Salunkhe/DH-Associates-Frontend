@@ -263,3 +263,24 @@ export async function unassignEmployee(clientId: string, employeeId: string) {
   if (!res.ok) throw new Error((await res.json()).error || "Failed to remove");
   return res.json();
 }
+
+// Admin: one client with his requests and assigned employees
+export async function getClient(id: string) {
+  const res = await fetch(`${API_BASE}/clients/${id}`, { headers: authHeaders() });
+  if (!res.ok) throw new Error((await res.json()).error || "Failed to load client");
+  return res.json();
+}
+
+// Admin: create a client (optionally with employees assigned)
+export async function createClient(data: {
+  name: string; email: string; password: string;
+  companyName?: string; phone?: string; employeeIds?: string[];
+}) {
+  const res = await fetch(`${API_BASE}/clients`, {
+    method: "POST",
+    headers: authHeaders(),
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) throw new Error((await res.json()).error || "Failed to create client");
+  return res.json();
+}

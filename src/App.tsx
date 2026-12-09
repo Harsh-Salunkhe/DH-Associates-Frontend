@@ -11,6 +11,8 @@ import ProtectedRoute from "./components/protectedroute";
 import PFCalculator from "./pages/public/PFCalculator";
 import Employees from "./pages/employee";
 import AdminEmployee from "./pages/adminEmployee";
+import AdminClient from "./pages/AdminClients";
+import ClientGen from "./pages/ClientGen";
 function App() {
   return (
     <BrowserRouter>
@@ -59,7 +61,22 @@ function App() {
             </ProtectedRoute>
           }
         />
-
+           <Route
+          path="/admin/clients/:id"
+          element={
+            <ProtectedRoute allowedRoles={["ADMIN"]}>
+              <AdminClient />
+            </ProtectedRoute>
+          }
+        />
+                <Route
+          path="/admin/clients"
+          element={
+            <ProtectedRoute allowedRoles={["ADMIN"]}>
+              <ClientGen />
+            </ProtectedRoute>
+          }
+        />
         <Route path="*" element={<Navigate to="/" />} />
       </Routes>
     </BrowserRouter>

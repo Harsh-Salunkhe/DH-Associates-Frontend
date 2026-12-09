@@ -44,10 +44,15 @@ useEffect(() => {
           </p>
         </div>
         <div className="flex gap-3">
-          {isAdmin && (
-            <Link to="/employees" className="text-sm font-semibold px-4 py-2 rounded-lg border border-neutral-300 text-neutral-700 hover:border-[#B8932E] hover:text-[#B8932E] transition-colors">
-              Manage Employees
-            </Link>
+                    {isAdmin && (
+            <>
+              <Link to="/admin/clients" className="text-sm font-semibold px-4 py-2 rounded-lg border border-neutral-300 text-neutral-700 hover:border-[#B8932E] hover:text-[#B8932E] transition-colors">
+                Clients
+              </Link>
+              <Link to="/employees" className="text-sm font-semibold px-4 py-2 rounded-lg border border-neutral-300 text-neutral-700 hover:border-[#B8932E] hover:text-[#B8932E] transition-colors">
+                Manage Employees
+              </Link>
+            </>
           )}
           <button onClick={logout} className="text-sm font-semibold px-4 py-2 rounded-lg border border-neutral-300 text-neutral-700 hover:border-[#B8932E] hover:text-[#B8932E] transition-colors">
             Log Out
