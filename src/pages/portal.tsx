@@ -1,14 +1,11 @@
 import { useState, useEffect } from "react";
-import { getMyRequests, downloadAcknowledgement, createRequest, uploadDocument, getServices, logout } from "../lib/api";
+import { getMyRequests, downloadAcknowledgement, uploadDocument, logout } from "../lib/api";
 import { STATUS_STYLES } from "../lib/status";
+import MessageThread from "../components/MessageThread";
 export default function Portal() {
   const [requests, setRequests] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [acts, setActs] = useState<any[]>([]);
-  const [selected, setSelected] = useState<string[]>([]);
   const [error, setError] = useState("");
-  const [notes, setNotes] = useState("");
-  const [submitting, setSubmitting] = useState(false);
   async function loadRequests() {
     try {
       const data = await getMyRequests();
@@ -24,34 +21,7 @@ export default function Portal() {
 
    useEffect(() => {
     loadRequests();
-    getServices()
-      .then(setActs)
-      .catch(() => setError("Failed to load services"));
-  }, []);
-
-  function toggleService(id: string) {
-    setSelected((prev) =>
-      prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id]
-    );
-  }
-
-  async function handleCreate() {
-    if (selected.length === 0) {
-      alert("Please select at least one service");
-      return;
-    }
-    setSubmitting(true);
-    try {
-      await createRequest(selected, notes);
-      setSelected([]);
-      setNotes("");
-      await loadRequests();
-    } catch (err) {
-      alert(err instanceof Error ? err.message : "Failed to create request");
-    } finally {
-      setSubmitting(false);
-    }
-  }
+    }, []);
 
 async function handleDocUpload(requestId: string, file: File) {
   try {
@@ -68,62 +38,13 @@ async function handleDocUpload(requestId: string, file: File) {
       <div className="flex justify-between items-start mb-8">
   <div>
     <h1 className="text-3xl font-bold text-[#1A1A1A] mb-2">Client Portal</h1>
-    <p className="text-neutral-600">Your compliance requests</p>
+        <p className="text-neutral-600">Services agreed with DH Associates</p>
   </div>
   <button
     onClick={logout}
     className="text-sm font-semibold px-4 py-2 rounded-lg border border-neutral-300 text-neutral-700 hover:border-[#B8932E] hover:text-[#B8932E] transition-colors"
   >
     Log Out
-  </button>
-</div>
-      <div className="bg-white rounded-xl border border-neutral-200 p-6 mb-8">
-  <h2 className="font-bold text-[#1A1A1A] mb-4">New Request</h2>
-
-  <p className="text-sm font-semibold text-neutral-700 mb-2">
-    Select services <span className="text-red-500">*</span>
-  </p>
-  <div className="max-h-80 overflow-y-auto border border-neutral-200 rounded-lg p-4 space-y-5 mb-4">
-    {acts.map((act) => (
-      <div key={act.id}>
-        <p className="text-sm font-bold text-[#1A1A1A] mb-2">{act.name}</p>
-        <div className="grid sm:grid-cols-2 gap-2">
-          {act.services.map((s: any) => (
-            <label key={s.id} className="flex items-center gap-2 text-sm text-neutral-700 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={selected.includes(s.id)}
-                onChange={() => toggleService(s.id)}
-                className="accent-[#B8932E]"
-              />
-              {s.name}
-            </label>
-          ))}
-        </div>
-      </div>
-    ))}
-  </div>
-  <p className="text-xs text-neutral-500 mb-4">{selected.length} service(s) selected</p>
-
-  <div className="mb-4">
-    <label className="block text-sm font-semibold text-neutral-700 mb-1">
-      Details (optional)
-    </label>
-    <textarea
-      value={notes}
-      onChange={(e) => setNotes(e.target.value)}
-      placeholder="Describe what you need help with..."
-      rows={3}
-      className="w-full px-3 py-2 rounded-lg border border-neutral-300 text-sm focus:outline-none focus:border-[#B8932E]"
-    />
-  </div>
-
-  <button
-    onClick={handleCreate}
-    disabled={submitting}
-    className="px-5 py-2.5 rounded-lg bg-[#B8932E] text-white font-semibold text-sm hover:bg-[#C9A94A] transition-colors disabled:opacity-60"
-  >
-    {submitting ? "Creating..." : "Submit Request"}
   </button>
 </div>
       {loading && <p className="text-neutral-500">Loading your requests...</p>}
@@ -133,7 +54,7 @@ async function handleDocUpload(requestId: string, file: File) {
         <div className="space-y-3">
           {requests.length === 0 ? (
             <p className="text-neutral-500">
-              You have no requests yet. Create one to get started.
+               No services have been set up yet. Our team will add them after your consultation.
             </p>
           ) : (
             requests.map((req) => (
@@ -187,6 +108,7 @@ async function handleDocUpload(requestId: string, file: File) {
                     </button>
                   </div>
                 )}
+                <MessageThread requestId={req.id} />
               </div>
             ))
           )}

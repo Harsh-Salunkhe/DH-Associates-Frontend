@@ -149,17 +149,6 @@ export async function getServices() {
   return res.json();
 }
 
-// Client: create one request per selected service
-export async function createRequest(serviceIds: string[], notes: string) {
-  const res = await fetch(`${API_BASE}/service-requests`, {
-    method: "POST",
-    headers: authHeaders(),
-    body: JSON.stringify({ serviceIds, notes }),
-  });
-  if (!res.ok) throw new Error((await res.json()).error || "Failed to create request");
-  return res.json();
-}
-
 // Client: upload a document to one of their requests
 export async function uploadDocument(requestId: string, file: File) {
   const token = localStorage.getItem("token");
@@ -282,5 +271,36 @@ export async function createClient(data: {
     body: JSON.stringify(data),
   });
   if (!res.ok) throw new Error((await res.json()).error || "Failed to create client");
+  return res.json();
+}
+
+// Anyone allowed: read a request's messages
+export async function getMessages(requestId: string) {
+  const res = await fetch(`${API_BASE}/service-requests/${requestId}/messages`, {
+    headers: authHeaders(),
+  });
+  if (!res.ok) throw new Error((await res.json()).error || "Failed to load messages");
+  return res.json();
+}
+
+// Anyone allowed: send a message on a request
+export async function sendMessage(requestId: string, body: string) {
+  const res = await fetch(`${API_BASE}/service-requests/${requestId}/messages`, {
+    method: "POST",
+    headers: authHeaders(),
+    body: JSON.stringify({ body }),
+  });
+  if (!res.ok) throw new Error((await res.json()).error || "Failed to send message");
+  return res.json();
+}
+
+// Admin: add agreed services to a client (one request per service)
+export async function addServicesToClient(clientId: string, serviceIds: string[], notes: string) {
+  const res = await fetch(`${API_BASE}/clients/${clientId}/requests`, {
+    method: "POST",
+    headers: authHeaders(),
+    body: JSON.stringify({ serviceIds, notes }),
+  });
+  if (!res.ok) throw new Error((await res.json()).error || "Failed to add services");
   return res.json();
 }

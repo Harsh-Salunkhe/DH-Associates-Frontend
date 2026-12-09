@@ -1,6 +1,6 @@
 import { downloadDocument, updateStatus, uploadAcknowledgement } from "../lib/api";
 import { STATUS_STYLES } from "../lib/status";
-
+import MessageThread from "./MessageThread";
 type Props = {
   req: any;
   onChange: () => void;
@@ -92,6 +92,7 @@ export default function RequestCard({ req, onChange, showClient = true }: Props)
           <p className="text-xs text-neutral-400 mt-2">Ref: {req.acknowledgement.referenceNo}</p>
         )}
       </div>
+         <MessageThread requestId={req.id} />
     </div>
   );
 }
