@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import { getMyRequests, downloadAcknowledgement, uploadDocument, logout } from "../lib/api";
-import { STATUS_STYLES } from "../lib/status";
+import { STATUS_STYLES, dueInfo } from "../lib/status";
 import MessageThread from "../components/MessageThread";
+
 export default function Portal() {
   const [requests, setRequests] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -63,6 +64,10 @@ async function handleDocUpload(requestId: string, file: File) {
                   <div>
                     <h3 className="font-bold text-[#1A1A1A]">{req.service?.name}</h3>
                     <p className="text-sm text-neutral-500 mt-1">{req.service?.act?.name}</p>
+                    {(() => {
+                      const due = dueInfo(req.dueDate, req.status, req.completedAt);
+                      return due && <p className={`text-xs mt-1 ${due.className}`}>{due.label}</p>;
+                    })()}
                   </div>
                   <span className={`text-xs font-semibold px-3 py-1 rounded-full ${STATUS_STYLES[req.status]?.className}`}>
                     {STATUS_STYLES[req.status]?.label ?? req.status}

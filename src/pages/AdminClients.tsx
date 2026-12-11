@@ -14,6 +14,7 @@ export default function AdminClient() {
   const [selected, setSelected] = useState<string[]>([]);
   const [notes, setNotes] = useState("");
   const [adding, setAdding] = useState(false);
+  const [dueDate, setDueDate] = useState("");
 
   async function loadData() {
     try {
@@ -42,11 +43,13 @@ export default function AdminClient() {
     }
     setAdding(true);
     try {
-      await addServicesToClient(id!, selected, notes);
+      await addServicesToClient(id!, selected, notes, dueDate);
       setSelected([]);
       setNotes("");
+      setDueDate("");
       setShowForm(false);
       await loadData();
+
     } catch (err) {
       alert(err instanceof Error ? err.message : "Failed to add services");
     } finally {
@@ -143,6 +146,15 @@ export default function AdminClient() {
               rows={2}
               className="w-full px-3 py-2 rounded-lg border border-neutral-300 text-sm mb-3 focus:outline-none focus:border-[#B8932E]"
             />
+                        <label className="block text-sm font-semibold text-neutral-700 mb-3">
+              Deadline
+              <input
+                type="date"
+                value={dueDate}
+                onChange={(e) => setDueDate(e.target.value)}
+                className="ml-3 px-3 py-1.5 rounded-lg border border-neutral-300 text-sm"
+              />
+            </label>
             <div className="flex gap-3">
               <button
                 onClick={handleAdd}

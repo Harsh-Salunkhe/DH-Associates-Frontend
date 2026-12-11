@@ -295,12 +295,23 @@ export async function sendMessage(requestId: string, body: string) {
 }
 
 // Admin: add agreed services to a client (one request per service)
-export async function addServicesToClient(clientId: string, serviceIds: string[], notes: string) {
+export async function addServicesToClient(clientId: string, serviceIds: string[], notes: string, dueDate?: string) {
   const res = await fetch(`${API_BASE}/clients/${clientId}/requests`, {
     method: "POST",
     headers: authHeaders(),
-    body: JSON.stringify({ serviceIds, notes }),
+    body: JSON.stringify({ serviceIds, notes, dueDate: dueDate || undefined }),
   });
   if (!res.ok) throw new Error((await res.json()).error || "Failed to add services");
+  return res.json();
+}
+
+// Admin: change or remove a request's deadline
+export async function changeDueDate(requestId: string, dueDate: string | null) {
+  const res = await fetch(`${API_BASE}/service-requests/${requestId}/due-date`, {
+    method: "PATCH",
+    headers: authHeaders(),
+    body: JSON.stringify({ dueDate }),
+  });
+  if (!res.ok) throw new Error((await res.json()).error || "Failed to change deadline");
   return res.json();
 }

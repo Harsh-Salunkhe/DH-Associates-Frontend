@@ -1,5 +1,5 @@
-import { downloadDocument, updateStatus, uploadAcknowledgement } from "../lib/api";
-import { STATUS_STYLES } from "../lib/status";
+import { downloadDocument, updateStatus, uploadAcknowledgement, changeDueDate } from "../lib/api";
+import { STATUS_STYLES, dueInfo } from "../lib/status";
 import MessageThread from "./MessageThread";
 type Props = {
   req: any;
@@ -8,6 +8,17 @@ type Props = {
 };
 
 export default function RequestCard({ req, onChange, showClient = true }: Props) {
+  const isAdmin = JSON.parse(localStorage.getItem("user") || "{}").role === "ADMIN";
+  const due = dueInfo(req.dueDate, req.status, req.completedAt);
+
+  async function handleDueChange(value: string) {
+    try {
+      await changeDueDate(req.id, value || null);
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Failed to change deadline");
+    }
+    onChange();
+  }  
   async function handleStatusChange(newStatus: string) {
     try {
       await updateStatus(req.id, newStatus);
@@ -39,6 +50,18 @@ export default function RequestCard({ req, onChange, showClient = true }: Props)
           </p>
           {req.handledBy && (
             <p className="text-xs text-neutral-400 mt-1">Completed by {req.handledBy.user?.name}</p>
+          )}
+          {due && <p className={`text-xs mt-1 ${due.className}`}>{due.label}</p>}
+          {isAdmin && (
+            <label className="block text-xs text-neutral-500 mt-2">
+              Deadline:
+              <input
+                type="date"
+                value={req.dueDate ? req.dueDate.slice(0, 10) : ""}
+                onChange={(e) => handleDueChange(e.target.value)}
+                className="ml-2 px-2 py-0.5 rounded border border-neutral-300 text-xs"
+              />
+            </label>
           )}
         </div>
         {req.status === "COMPLETED" ? (
