@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import { getMyRequests, downloadAcknowledgement, uploadDocument, logout } from "../lib/api";
-import { STATUS_STYLES, dueInfo } from "../lib/status";
+import { STATUS_STYLES, dueInfo, monthLabel } from "../lib/status";
 import MessageThread from "../components/MessageThread";
+
 
 export default function Portal() {
   const [requests, setRequests] = useState<any[]>([]);
@@ -63,6 +64,9 @@ async function handleDocUpload(requestId: string, file: File) {
                 <div className="flex justify-between items-start">
                   <div>
                     <h3 className="font-bold text-[#1A1A1A]">{req.service?.name}</h3>
+                    {req.periodStart && (
+                      <p className="text-xs font-semibold text-[#B8932E] mt-0.5">↻ {monthLabel(req.periodStart)}</p>
+                    )}
                     <p className="text-sm text-neutral-500 mt-1">{req.service?.act?.name}</p>
                     {(() => {
                       const due = dueInfo(req.dueDate, req.status, req.completedAt);

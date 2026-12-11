@@ -1,6 +1,7 @@
 import { downloadDocument, updateStatus, uploadAcknowledgement, changeDueDate } from "../lib/api";
-import { STATUS_STYLES, dueInfo } from "../lib/status";
+import { STATUS_STYLES, dueInfo, monthLabel } from "../lib/status";
 import MessageThread from "./MessageThread";
+
 type Props = {
   req: any;
   onChange: () => void;
@@ -44,6 +45,9 @@ export default function RequestCard({ req, onChange, showClient = true }: Props)
       <div className="flex justify-between items-start">
         <div>
           <h3 className="font-bold text-[#1A1A1A]">{req.service?.name}</h3>
+          {req.periodStart && (
+            <p className="text-xs font-semibold text-[#B8932E] mt-0.5">↻ {monthLabel(req.periodStart)}</p>
+          )}
           <p className="text-sm text-neutral-500 mt-1">
             {showClient && `${req.client?.name} · `}
             {req.service?.act?.name}

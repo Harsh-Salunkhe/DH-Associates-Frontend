@@ -31,3 +31,13 @@ export function dueInfo(dueDate: string | null, status: string, completedAt?: st
   if (daysLeft <= 3) return { label: `${daysLeft} day(s) left · ${dateText}`, className: "text-amber-700" };
   return { label: `${daysLeft} days left · ${dateText}`, className: "text-neutral-500" };
 }
+
+export const FREQUENCY_LABELS: Record<string, string> = {
+  MONTHLY: "Monthly",
+  QUARTERLY: "Quarterly",
+  YEARLY: "Yearly",
+};
+
+export function monthLabel(date: string) {
+  return new Date(date).toLocaleDateString("en-IN", { timeZone: "UTC", month: "short", year: "numeric" });
+}

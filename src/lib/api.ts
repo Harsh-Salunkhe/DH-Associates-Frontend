@@ -315,3 +315,26 @@ export async function changeDueDate(requestId: string, dueDate: string | null) {
   if (!res.ok) throw new Error((await res.json()).error || "Failed to change deadline");
   return res.json();
 }
+
+// Admin: start a recurring service for a client
+export async function startRecurring(clientId: string, data: {
+  serviceId: string; frequency: string; startMonth: string; dueDay: number; notes?: string;
+}) {
+  const res = await fetch(`${API_BASE}/clients/${clientId}/recurring`, {
+    method: "POST",
+    headers: authHeaders(),
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) throw new Error((await res.json()).error || "Failed to start recurring service");
+  return res.json();
+}
+
+// Admin: stop a recurring service
+export async function stopRecurring(clientId: string, planId: string) {
+  const res = await fetch(`${API_BASE}/clients/${clientId}/recurring/${planId}/stop`, {
+    method: "PATCH",
+    headers: authHeaders(),
+  });
+  if (!res.ok) throw new Error((await res.json()).error || "Failed to stop");
+  return res.json();
+}

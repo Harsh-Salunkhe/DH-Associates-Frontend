@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import RequestCard from "../components/requestCard";
-import { getClient, getServices, addServicesToClient } from "../lib/api";
+import { getClient, getServices, addServicesToClient, startRecurring, stopRecurring } from "../lib/api";
+import { FREQUENCY_LABELS, monthLabel } from "../lib/status";
 
 export default function AdminClient() {
   const { id } = useParams();
@@ -15,6 +16,16 @@ export default function AdminClient() {
   const [notes, setNotes] = useState("");
   const [adding, setAdding] = useState(false);
   const [dueDate, setDueDate] = useState("");
+  const now = new Date();
+  const thisMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+
+  const [showRecurring, setShowRecurring] = useState(false);
+  const [rServiceId, setRServiceId] = useState("");
+  const [rFrequency, setRFrequency] = useState("MONTHLY");
+  const [rStartMonth, setRStartMonth] = useState(thisMonth);
+  const [rDueDay, setRDueDay] = useState("15");
+  const [rNotes, setRNotes] = useState("");
+  const [rSaving, setRSaving] = useState(false);
 
   async function loadData() {
     try {
@@ -56,13 +67,48 @@ export default function AdminClient() {
       setAdding(false);
     }
   }
+  async function handleStartRecurring() {
+    if (!rServiceId) {
+      alert("Select a service");
+      return;
+    }
+    setRSaving(true);
+    try {
+      await startRecurring(id!, {
+        serviceId: rServiceId,
+        frequency: rFrequency,
+        startMonth: rStartMonth,
+        dueDay: Number(rDueDay),
+        notes: rNotes,
+      });
+      setRServiceId("");
+      setRNotes("");
+      setShowRecurring(false);
+      await loadData();
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Failed to start");
+    } finally {
+      setRSaving(false);
+    }
+  }
+
+  async function handleStopRecurring(planId: string, serviceName: string) {
+    if (!window.confirm(`Stop recurring "${serviceName}"? Future periods will no longer be created.`)) return;
+    try {
+      await stopRecurring(id!, planId);
+      await loadData();
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Failed to stop");
+    }
+  }
   if (loading) return <p className="p-12 text-neutral-500">Loading...</p>;
   if (error || !client) return <p className="p-12 text-red-600">{error || "Client not found"}</p>;
 
   const requests = client.user?.serviceRequests ?? [];
   const openCount = requests.filter((r: any) => r.status !== "COMPLETED").length;
   const openServiceIds = requests.filter((r: any) => r.status !== "COMPLETED").map((r: any) => r.serviceId);
-
+  const plans = client.user?.recurringServices ?? [];
+  const activePlanServiceIds = plans.filter((p: any) => p.isActive).map((p: any) => p.serviceId);
   return (
     <div className="min-h-screen bg-[#FAF9F6] p-12">
       <button onClick={() => navigate(-1)} className="text-sm text-neutral-500 hover:text-[#B8932E]">
@@ -176,7 +222,134 @@ export default function AdminClient() {
           </div>
         )}
       </div>
+      {/* Recurring services */}
+      <div className="mb-8">
+        <div className="flex justify-between items-center mb-3">
+          <h2 className="font-bold text-[#1A1A1A]">Recurring services</h2>
+          {!showRecurring && (
+            <button
+              onClick={() => setShowRecurring(true)}
+              className="text-sm font-semibold px-3 py-1.5 rounded-lg border border-neutral-300 text-neutral-700 hover:border-[#B8932E] hover:text-[#B8932E]"
+            >
+              + Make a service recurring
+            </button>
+          )}
+        </div>
 
+        {showRecurring && (
+          <div className="bg-white rounded-xl border border-neutral-200 p-5 mb-4">
+            <div className="grid md:grid-cols-2 gap-3 mb-3">
+              <select
+                value={rServiceId}
+                onChange={(e) => setRServiceId(e.target.value)}
+                className="px-3 py-2 rounded-lg border border-neutral-300 text-sm bg-white md:col-span-2"
+              >
+                <option value="">Select a service...</option>
+                {acts.map((act) => (
+                  <optgroup key={act.id} label={act.name}>
+                    {act.services.map((s: any) => (
+                      <option key={s.id} value={s.id} disabled={activePlanServiceIds.includes(s.id)}>
+                        {s.name}
+                        {activePlanServiceIds.includes(s.id) ? " (already recurring)" : ""}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+
+              <label className="text-sm text-neutral-700">
+                Repeats
+                <select
+                  value={rFrequency}
+                  onChange={(e) => setRFrequency(e.target.value)}
+                  className="ml-2 px-3 py-1.5 rounded-lg border border-neutral-300 text-sm bg-white"
+                >
+                  <option value="MONTHLY">Monthly</option>
+                  <option value="QUARTERLY">Quarterly</option>
+                  <option value="YEARLY">Yearly</option>
+                </select>
+              </label>
+
+              <label className="text-sm text-neutral-700">
+                Starting from
+                <input
+                  type="month"
+                  value={rStartMonth}
+                  onChange={(e) => setRStartMonth(e.target.value)}
+                  className="ml-2 px-3 py-1.5 rounded-lg border border-neutral-300 text-sm"
+                />
+              </label>
+
+              <label className="text-sm text-neutral-700">
+                Due on day
+                <input
+                  type="number"
+                  min={1}
+                  max={31}
+                  value={rDueDay}
+                  onChange={(e) => setRDueDay(e.target.value)}
+                  className="ml-2 w-20 px-3 py-1.5 rounded-lg border border-neutral-300 text-sm"
+                />
+                <span className="text-xs text-neutral-400 ml-2">(31 = last day of month)</span>
+              </label>
+            </div>
+
+            <input
+              value={rNotes}
+              onChange={(e) => setRNotes(e.target.value)}
+              placeholder="Notes (copied onto every period's task, visible to the client)"
+              className="w-full px-3 py-2 rounded-lg border border-neutral-300 text-sm mb-3"
+            />
+
+            <div className="flex gap-3">
+              <button
+                onClick={handleStartRecurring}
+                disabled={rSaving || !rServiceId}
+                className="px-5 py-2 rounded-lg bg-[#B8932E] text-white text-sm font-semibold hover:bg-[#C9A94A] disabled:opacity-50"
+              >
+                {rSaving ? "Starting..." : "Start"}
+              </button>
+              <button
+                onClick={() => setShowRecurring(false)}
+                className="px-5 py-2 rounded-lg border border-neutral-300 text-sm font-semibold text-neutral-700"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
+
+        {plans.length === 0 ? (
+          <p className="text-sm text-neutral-500">No recurring services.</p>
+        ) : (
+          <div className="bg-white rounded-xl border border-neutral-200 divide-y divide-neutral-100">
+            {plans.map((p: any) => (
+              <div key={p.id} className="p-4 flex justify-between items-center">
+                <div>
+                  <p className="text-sm font-semibold text-[#1A1A1A]">
+                    {p.service?.name} <span className="font-normal text-neutral-500">· {p.service?.act?.name}</span>
+                  </p>
+                  <p className="text-xs text-neutral-500 mt-0.5">
+                    {FREQUENCY_LABELS[p.frequency]} · due on day {p.dueDay} · from {monthLabel(p.startDate)}
+                  </p>
+                </div>
+                {p.isActive ? (
+                  <button
+                    onClick={() => handleStopRecurring(p.id, p.service?.name)}
+                    className="text-xs font-semibold text-red-600 hover:underline"
+                  >
+                    Stop
+                  </button>
+                ) : (
+                  <span className="text-xs text-neutral-400">
+                    Stopped {new Date(p.stoppedAt).toLocaleDateString("en-IN")}
+                  </span>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
       {/* Requests */}
       <h2 className="font-bold text-[#1A1A1A] mb-3">
         Requests ({requests.length}) · {openCount} open
