@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { getMyRequests, downloadAcknowledgement, uploadDocument, logout } from "../lib/api";
 import { STATUS_STYLES, dueInfo, monthLabel } from "../lib/status";
 import MessageThread from "../components/MessageThread";
-
+import { Link } from "react-router-dom";
 
 export default function Portal() {
   const [requests, setRequests] = useState<any[]>([]);
@@ -42,12 +42,17 @@ async function handleDocUpload(requestId: string, file: File) {
     <h1 className="text-3xl font-bold text-[#1A1A1A] mb-2">Client Portal</h1>
         <p className="text-neutral-600">Services agreed with DH Associates</p>
   </div>
+<div className="flex gap-3">
+  <Link to="/report" className="text-sm font-semibold px-4 py-2 rounded-lg border border-neutral-300 text-neutral-700 hover:border-[#B8932E] hover:text-[#B8932E] transition-colors">
+    Monthly report
+  </Link>
   <button
     onClick={logout}
     className="text-sm font-semibold px-4 py-2 rounded-lg border border-neutral-300 text-neutral-700 hover:border-[#B8932E] hover:text-[#B8932E] transition-colors"
   >
     Log Out
   </button>
+</div>
 </div>
       {loading && <p className="text-neutral-500">Loading your requests...</p>}
       {error && <p className="text-red-600">{error}</p>}

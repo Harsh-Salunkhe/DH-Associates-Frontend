@@ -13,6 +13,10 @@ import Employees from "./pages/employee";
 import AdminEmployee from "./pages/adminEmployee";
 import AdminClient from "./pages/AdminClients";
 import ClientGen from "./pages/ClientGen";
+import MonthlyReport from "./pages/monthlyReport";
+import AdminReports from "./pages/adminReports";
+import AdminEmployeeReport from "./pages/AdminEmployeeReport";
+import AdminClientReport from "./pages/AdminClientReport";
 function App() {
   return (
     <BrowserRouter>
@@ -74,6 +78,38 @@ function App() {
           element={
             <ProtectedRoute allowedRoles={["ADMIN"]}>
               <ClientGen />
+            </ProtectedRoute>
+          }
+        />
+                <Route
+          path="/report"
+          element={
+            <ProtectedRoute allowedRoles={["CLIENT", "EMPLOYEE"]}>
+              <MonthlyReport />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/reports"
+          element={
+            <ProtectedRoute allowedRoles={["ADMIN"]}>
+              <AdminReports />
+            </ProtectedRoute>
+          }
+        />
+                <Route
+          path="/admin/reports/employees/:id"
+          element={
+            <ProtectedRoute allowedRoles={["ADMIN"]}>
+              <AdminEmployeeReport />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/reports/clients/:id"
+          element={
+            <ProtectedRoute allowedRoles={["ADMIN"]}>
+              <AdminClientReport />
             </ProtectedRoute>
           }
         />

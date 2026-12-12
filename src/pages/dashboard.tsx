@@ -44,7 +44,7 @@ useEffect(() => {
           </p>
         </div>
         <div className="flex gap-3">
-                    {isAdmin && (
+          {isAdmin && (
             <>
               <Link to="/admin/clients" className="text-sm font-semibold px-4 py-2 rounded-lg border border-neutral-300 text-neutral-700 hover:border-[#B8932E] hover:text-[#B8932E] transition-colors">
                 Clients
@@ -52,7 +52,15 @@ useEffect(() => {
               <Link to="/employees" className="text-sm font-semibold px-4 py-2 rounded-lg border border-neutral-300 text-neutral-700 hover:border-[#B8932E] hover:text-[#B8932E] transition-colors">
                 Manage Employees
               </Link>
+              <Link to="/admin/reports" className="text-sm font-semibold px-4 py-2 rounded-lg border border-neutral-300 text-neutral-700 hover:border-[#B8932E] hover:text-[#B8932E] transition-colors">
+                Reports
+              </Link>
             </>
+          )}
+          {!isAdmin && (
+            <Link to="/report" className="text-sm font-semibold px-4 py-2 rounded-lg border border-neutral-300 text-neutral-700 hover:border-[#B8932E] hover:text-[#B8932E] transition-colors">
+              My report
+            </Link>
           )}
           <button onClick={logout} className="text-sm font-semibold px-4 py-2 rounded-lg border border-neutral-300 text-neutral-700 hover:border-[#B8932E] hover:text-[#B8932E] transition-colors">
             Log Out

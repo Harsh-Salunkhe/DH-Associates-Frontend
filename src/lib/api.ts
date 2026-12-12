@@ -338,3 +338,18 @@ export async function stopRecurring(clientId: string, planId: string) {
   if (!res.ok) throw new Error((await res.json()).error || "Failed to stop");
   return res.json();
 }
+
+// Reports: one helper, three wrappers
+async function getReport(path: string, month: string) {
+  const res = await fetch(`${API_BASE}/reports/monthly/${path}?month=${month}`, {
+    headers: authHeaders(),
+  });
+  if (!res.ok) throw new Error((await res.json()).error || "Failed to load report");
+  return res.json();
+}
+
+export const getMyMonthlyReport = (month: string) => getReport("mine", month);
+export const getEmployeeMonthlyReport = (month: string) => getReport("me", month);
+export const getTeamMonthlyReport = (month: string) => getReport("team", month);
+export const getEmployeeReportForAdmin = (id: string, month: string) => getReport(`employee/${id}`, month);
+export const getClientReportForAdmin = (id: string, month: string) => getReport(`client/${id}`, month);

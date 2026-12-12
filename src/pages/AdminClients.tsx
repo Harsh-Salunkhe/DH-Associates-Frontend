@@ -114,7 +114,12 @@ export default function AdminClient() {
       <button onClick={() => navigate(-1)} className="text-sm text-neutral-500 hover:text-[#B8932E]">
         ← Back
       </button>
-
+            <Link
+        to={`/admin/reports/clients/${id}`}
+        className="inline-block ml-4 text-sm font-semibold px-4 py-2 rounded-lg border border-neutral-300 text-neutral-700 hover:border-[#B8932E] hover:text-[#B8932E]"
+      >
+        Monthly report
+      </Link>
       <div className="mt-4 mb-6">
         <h1 className="text-3xl font-bold text-[#1A1A1A]">{client.companyName || client.user?.name}</h1>
         <p className="text-neutral-600 mt-1">

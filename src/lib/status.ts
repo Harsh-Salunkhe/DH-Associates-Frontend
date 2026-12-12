@@ -41,3 +41,8 @@ export const FREQUENCY_LABELS: Record<string, string> = {
 export function monthLabel(date: string) {
   return new Date(date).toLocaleDateString("en-IN", { timeZone: "UTC", month: "short", year: "numeric" });
 }
+
+export function currentMonth() {
+  const n = new Date();
+  return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}`;
+}
